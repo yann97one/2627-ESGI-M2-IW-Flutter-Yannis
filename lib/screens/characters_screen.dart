@@ -1,4 +1,6 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rick_and_morty_index/widgets/portal_loader.dart';
 
 import '../models/character.dart';
 import '../services/rick_morty_service.dart';
@@ -41,6 +43,17 @@ class _CharactersScreenState extends State<CharactersScreen> {
   void dispose() {
     _scroll.dispose();
     super.dispose();
+  }
+
+  FaIconData _statusIcon(String status) {
+    switch (status) {
+      case 'alive':
+        return FontAwesomeIcons.heartPulse;
+      case 'dead':
+        return FontAwesomeIcons.skullCrossbones;
+      default:
+        return FontAwesomeIcons.circleQuestion;
+    }
   }
 
   Future<void> _load({bool reset = false}) async {
@@ -97,7 +110,10 @@ class _CharactersScreenState extends State<CharactersScreen> {
             child: TextField(
               decoration: const InputDecoration(
                 hintText: 'Rechercher un personnage',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Padding(
+                  padding: EdgeInsets.all(11),
+                  child: FaIcon(FontAwesomeIcons.magnifyingGlass),
+                ),
                 border: OutlineInputBorder(),
               ),
               textInputAction: TextInputAction.search,
@@ -114,6 +130,7 @@ class _CharactersScreenState extends State<CharactersScreen> {
               children: [
                 for (final s in _statuses)
                   FilterChip(
+                    avatar: FaIcon(_statusIcon(s), size: 18),
                     label: Text(s),
                     selected: _status == s,
                     onSelected: (selected) => _setStatus(s, selected),
@@ -129,7 +146,7 @@ class _CharactersScreenState extends State<CharactersScreen> {
   }
 
   Widget _buildContent() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const Center(child: PortalLoader());
 
     if (_error != null && _characters.isEmpty) {
       return Center(
@@ -151,6 +168,10 @@ class _CharactersScreenState extends State<CharactersScreen> {
       return const Center(child: Text('Aucun personnage trouvé.'));
     }
 
-    return CharacterGrid(characters: _characters, controller: _scroll);
+    return CharacterGrid(
+      characters: _characters,
+      controller: _scroll,
+      heroPrefix: 'characters',
+    );
   }
 }

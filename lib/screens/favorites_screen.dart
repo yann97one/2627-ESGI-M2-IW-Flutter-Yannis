@@ -15,7 +15,7 @@ class FavoritesScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Favoris')),
       body: favorites.isEmpty
           ? const Center(child: Text('Aucun favori pour le moment.'))
-          : CharacterGrid(characters: favorites),
+          : CharacterGrid(characters: favorites, heroPrefix: 'favorites'),
     );
   }
 }

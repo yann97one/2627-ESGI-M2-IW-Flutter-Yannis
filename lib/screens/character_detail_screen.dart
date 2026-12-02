@@ -11,8 +11,13 @@ import '../theme/app_theme.dart'; // pour RickMortyColors
 
 class CharacterDetailScreen extends StatelessWidget {
   final Character character;
+  final String heroTag;
 
-  const CharacterDetailScreen({super.key, required this.character});
+  const CharacterDetailScreen({
+    super.key,
+    required this.character,
+    required this.heroTag,
+  });
 
   Color get _statusColor {
     switch (character.status) {
@@ -39,15 +44,18 @@ class CharacterDetailScreen extends StatelessWidget {
     final favorites = context.watch<FavoritesProvider>();
     final isFavorite = favorites.isFavorite(character.id);
 
-    final image = ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: Image.network(
-          character.image,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stack) =>
-              const Center(child: Icon(Icons.broken_image, size: 48)),
+    final image = Hero(
+      tag: heroTag,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: Image.network(
+            character.image,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stack) =>
+                const Center(child: Icon(Icons.broken_image, size: 48)),
+          ),
         ),
       ),
     );
@@ -105,6 +113,7 @@ class CharacterDetailScreen extends StatelessWidget {
     );
 
     return Scaffold(
+      backgroundColor: RickMortyColors.space,
       appBar: AppBar(
         title: Text(character.name),
         actions: [
