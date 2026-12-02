@@ -75,4 +75,24 @@ class RickMortyService {
         .map((e) => Character.fromJson(e as Map<String, dynamic>))
         .toList();
   }
+
+  Future<Character> getCharacter(int id) async {
+    final response = await http.get(Uri.parse('$_baseUrl/character/$id'));
+    if (response.statusCode != 200) {
+      throw Exception('Erreur ${response.statusCode}');
+    }
+    return Character.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
+  /// Nombre total de personnages (champ info.count de l'API).
+  Future<int> getCharacterCount() async {
+    final response = await http.get(Uri.parse('$_baseUrl/character'));
+    if (response.statusCode != 200) {
+      throw Exception('Erreur ${response.statusCode}');
+    }
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return (data['info'] as Map<String, dynamic>)['count'] as int;
+  }
 }
