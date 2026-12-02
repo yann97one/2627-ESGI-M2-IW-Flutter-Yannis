@@ -57,14 +57,17 @@
 ```
 lib/
 ├── main.dart
-├── models/      [fichiers]
-├── services/    [fichiers]
-├── providers/   [fichiers]
-├── screens/     [fichiers]
-└── widgets/     [fichiers]
+├── models/      character.dart, location.dart, episode.dart
+├── services/    rick_morty_service.dart
+├── providers/   favorites_provider.dart
+├── screens/     home_screen.dart, characters_screen.dart, character_detail_screen.dart,
+│                locations_screen.dart, location_detail_screen.dart, favorites_screen.dart
+└── widgets/     character_card.dart, character_grid.dart
 ```
 
-**État global :** [Quel(s) ChangeNotifier, quelles données ils contiennent, quels écrans les lisent ou les modifient.]
+**État global :** `FavoritesProvider` (un `ChangeNotifier`) contient une `Map<int, Character>` des personnages mis en favoris, avec `isFavorite(id)`, `toggle(character)`, `favorites` et `count`. Il est fourni à la racine par `ChangeNotifierProvider` dans `main.dart`.
+
+Il est **lu** par `CharacterGrid` (cœur de chaque carte, utilisé par la liste, les favoris et les résidents d'un lieu), `CharacterDetailScreen` (cœur de l'AppBar), `FavoritesScreen` (liste des favoris) et `HomeScreen` (badge de la barre de navigation). Il est **modifié** via `toggle` depuis les cœurs de `CharacterGrid` et de `CharacterDetailScreen`.
 
 ## Respect des exigences
 
