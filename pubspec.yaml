@@ -23,8 +23,27 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   sqflite_common_ffi: ^2.4.7
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
   assets:
     - assets/images/background.png
+
+# Icône de l'app (Android, iOS, web) générée depuis assets/icon/app_icon.png :
+# dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: assets/icon/app_icon.png
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  # Icône adaptative Android : fond noir + portail un peu réduit
+  # pour ne pas être rogné par la forme (rond, carré arrondi...).
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: assets/icon/app_icon.png
+  adaptive_icon_foreground_inset: 16
+  web:
+    generate: true
+    image_path: assets/icon/app_icon.png
+    background_color: "#000000"
+    theme_color: "#000000"
