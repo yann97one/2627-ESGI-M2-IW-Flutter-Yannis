@@ -48,6 +48,23 @@ class Character {
     );
   }
 
+  /// Inverse de fromJson : même format que l'API, pour pouvoir stocker
+  /// le personnage en base (colonne `data`) et le relire avec fromJson.
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'status': status,
+    'species': species,
+    'type': type,
+    'gender': gender,
+    'origin': origin.toJson(),
+    'location': location.toJson(),
+    'image': image,
+    'episode': episode,
+    'url': url,
+    'created': created.toIso8601String(),
+  };
+
   /// Nombre d'épisodes où le personnage apparaît.
   int get episodeCount => episode.length;
 }

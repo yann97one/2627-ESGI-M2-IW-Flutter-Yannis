@@ -58,7 +58,7 @@
 lib/
 ├── main.dart
 ├── models/      character.dart, location.dart, episode.dart
-├── services/    rick_morty_service.dart
+├── services/    rick_morty_service.dart, database_service.dart (SQLite)
 ├── providers/   favorites_provider.dart
 ├── screens/     home_screen.dart, characters_screen.dart, character_detail_screen.dart,
 │                locations_screen.dart, location_detail_screen.dart, favorites_screen.dart
@@ -66,6 +66,18 @@ lib/
 ```
 
 **État global :** `FavoritesProvider` (un `ChangeNotifier`) contient une `Map<int, Character>` des personnages mis en favoris, avec `isFavorite(id)`, `toggle(character)`, `favorites` et `count`. Il est fourni à la racine par `ChangeNotifierProvider` dans `main.dart`.
+
+**Persistance (SQLite) :** les données sont gardées entre deux lancements dans une base SQLite locale (`rick_morty.db`), via les paquets `sqflite` (Android / iOS) et `sqflite_common_ffi_web` (navigateur, SQLite compilé en WebAssembly et stocké dans IndexedDB). Toutes les requêtes sont dans `lib/services/database_service.dart`.
+
+| Table          | Contenu                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| `favorites`    | Personnages favoris (JSON complet) et date d'ajout                                          |
+| `game_guesses` | Essais de la partie du jour en cours, par jeu (`hints` / `blur`) ; vidée à chaque nouveau personnage du jour |
+| `games`        | Archive : une ligne par jeu et par jour (personnage, statut, nombre d'essais), pour les statistiques |
+
+Les options du jeu de l'image floutée (flou progressif, couleurs) sont de simples préférences : elles sont stockées avec `shared_preferences`, pas dans SQLite.
+
+`FavoritesProvider.load()` lit les favoris au démarrage ; `toggle` met l'écran à jour immédiatement puis écrit en base. Les écrans de jeu rechargent la partie du jour à l'ouverture et enregistrent chaque essai.
 
 Il est **lu** par `CharacterGrid` (cœur de chaque carte, utilisé par la liste, les favoris et les résidents d'un lieu), `CharacterDetailScreen` (cœur de l'AppBar), `FavoritesScreen` (liste des favoris) et `HomeScreen` (badge de la barre de navigation). Il est **modifié** via `toggle` depuis les cœurs de `CharacterGrid` et de `CharacterDetailScreen`.
 
