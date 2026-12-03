@@ -6,6 +6,7 @@ import '../models/card_pack.dart';
 import '../models/collected_card.dart';
 import '../models/rarity.dart';
 import '../providers/cards_provider.dart';
+import '../widgets/card_pack_stack.dart';
 import '../widgets/card_reveal_dialog.dart';
 import '../widgets/fade_slide_in.dart';
 import '../widgets/playing_card.dart';
@@ -205,32 +206,81 @@ class _PackTile extends StatelessWidget {
 
   const _PackTile({required this.pack, required this.onBuy});
 
+  /// Petit bandeau d'accroche sur les plus gros packs.
+  String? get _ribbon => switch (pack) {
+    CardPack.small => null,
+    CardPack.medium => 'Populaire',
+    CardPack.large => 'Méga pack',
+  };
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final ribbon = _ribbon;
+
     return SizedBox(
-      width: 170,
+      width: 210,
       child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onBuy,
+          child: Stack(
             children: [
-              FaIcon(
-                FontAwesomeIcons.layerGroup,
-                size: 28,
-                color: theme.colorScheme.primary,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
+                child: Column(
+                  children: [
+                    CardPackStack(pack: pack),
+                    const SizedBox(height: 12),
+                    Text(
+                      '${pack.size} cartes',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      '${pack.unitPriceLabel} / carte',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: onBuy,
+                        icon: const Icon(Icons.shopping_cart),
+                        label: Text(pack.priceLabel),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 8),
-              Text('${pack.size} cartes', style: theme.textTheme.titleMedium),
-              Text(
-                '${pack.unitPriceLabel} / carte',
-                style: theme.textTheme.bodySmall,
-              ),
-              const SizedBox(height: 8),
-              FilledButton.tonal(
-                onPressed: onBuy,
-                child: Text(pack.priceLabel),
-              ),
+              if (ribbon != null)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: pack == CardPack.large
+                          ? Rarity.legendary.color
+                          : Rarity.epic.color,
+                      borderRadius: const BorderRadius.only(
+                        bottomLeft: Radius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      ribbon,
+                      style: const TextStyle(
+                        color: Colors.black,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
