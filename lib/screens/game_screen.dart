@@ -3,8 +3,11 @@ import 'package:rick_and_morty_index/widgets/character_search_field.dart';
 import 'package:rick_and_morty_index/widgets/portal_loader.dart';
 
 import '../models/character.dart';
+import '../models/game_stats.dart';
 import '../models/guess_hint.dart';
+import '../services/database_service.dart';
 import '../services/rick_morty_service.dart';
+import '../widgets/game_stats_card.dart';
 import '../widgets/guess_row.dart';
 
 class GameScreen extends StatefulWidget {
@@ -19,13 +22,18 @@ class _GameScreenState extends State<GameScreen>
   @override
   bool get wantKeepAlive => true;
 
+  static const _game = 'hints'; // nom du jeu dans la base
+
   final _service = RickMortyService();
+  final _db = DatabaseService.instance;
+  final String _day = todayKey(); // la partie sauvegardée est celle du jour
 
   Character? _target; // le personnage "en mémoire" du jour
   bool _loading = true;
   String? _error;
 
   final List<Character> _guesses = []; // la plus récente en premier
+  GameStats? _stats; // bilan affiché en fin de partie
 
   bool get _won => _guesses.any((g) => g.id == _target?.id);
 
@@ -55,9 +63,17 @@ class _GameScreenState extends State<GameScreen>
     try {
       final count = await _service.getCharacterCount();
       final target = await _service.getCharacter(_dailyId(count));
+      // Reprise de la partie du jour si l'app a été fermée entre-temps
+      // (et archivage de la précédente si le personnage a changé).
+      final saved = await _db.openGame(_game, _day, target);
+      final stats = await _db.getStats(_game);
       if (!mounted) return;
       setState(() {
         _target = target;
+        _guesses
+          ..clear()
+          ..addAll(saved.reversed); // la plus récente en premier
+        _stats = stats;
         _loading = false;
       });
     } catch (e) {
@@ -69,9 +85,20 @@ class _GameScreenState extends State<GameScreen>
     }
   }
 
-  void _submit(Character guess) {
+  Future<void> _submit(Character guess) async {
     if (_won) return;
+    final position = _guesses.length;
+    // L'écran est mis à jour d'abord, la base ensuite.
     setState(() => _guesses.insert(0, guess));
+    try {
+      await _db.addGuess(_game, _day, position, guess);
+      if (!_won) return;
+      await _db.finishGame(_game, _day, GameStatus.won);
+      final stats = await _db.getStats(_game);
+      if (mounted) setState(() => _stats = stats);
+    } catch (e) {
+      debugPrint('Sauvegarde impossible : $e'); // la partie continue en mémoire
+    }
   }
 
   @override
@@ -115,8 +142,9 @@ class _GameScreenState extends State<GameScreen>
                   title: Text("Bravo ! C'était ${target.name}"),
                   subtitle: Text('Trouvé en ${_guesses.length} essai(s)'),
                 ),
-              )
-            else
+              ),
+            if (_won && _stats != null) GameStatsCard(stats: _stats!),
+            if (!_won)
               CharacterSearchField(
                 excludedIds: _guesses.map((g) => g.id).toSet(),
                 onSelected: _submit,

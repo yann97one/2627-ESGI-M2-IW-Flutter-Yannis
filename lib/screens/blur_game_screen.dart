@@ -1,10 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:rick_and_morty_index/widgets/portal_loader.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/character.dart';
+import '../models/game_stats.dart';
+import '../services/database_service.dart';
 import '../services/rick_morty_service.dart';
 import '../theme/app_theme.dart'; // RickMortyColors
 import '../widgets/character_search_field.dart';
+import '../widgets/game_stats_card.dart';
 import '../widgets/obscured_image.dart';
 
 class BlurGameScreen extends StatefulWidget {
@@ -19,7 +23,11 @@ class _BlurGameScreenState extends State<BlurGameScreen>
   static const _maxSigma = 24.0;
   static const _step = 3.0; // flou perdu à chaque essai raté
 
+  static const _game = 'blur'; // nom du jeu dans la base
+
   final _service = RickMortyService();
+  final _db = DatabaseService.instance;
+  final String _day = todayKey(); // la partie sauvegardée est celle du jour
 
   Character? _target;
   bool _loading = true;
@@ -27,6 +35,7 @@ class _BlurGameScreenState extends State<BlurGameScreen>
 
   final List<Character> _guesses = [];
   bool _gaveUp = false;
+  GameStats? _stats; // bilan affiché en fin de partie
 
   // Options activables par le joueur.
   bool _progressive = true; // l'image devient plus nette à chaque essai
@@ -71,9 +80,21 @@ class _BlurGameScreenState extends State<BlurGameScreen>
     try {
       final count = await _service.getCharacterCount();
       final target = await _service.getCharacter(_dailyId(count));
+      // Reprise de la partie du jour (SQLite) et des options (préférences).
+      final saved = await _db.openGame(_game, _day, target);
+      final status = await _db.getStatus(_game, _day);
+      final stats = await _db.getStats(_game);
+      final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       setState(() {
         _target = target;
+        _guesses
+          ..clear()
+          ..addAll(saved);
+        _gaveUp = status == GameStatus.gaveUp;
+        _stats = stats;
+        _progressive = prefs.getBool(_progressiveKey) ?? _progressive;
+        _showColor = prefs.getBool(_showColorKey) ?? _showColor;
         _loading = false;
       });
     } catch (e) {
@@ -83,6 +104,46 @@ class _BlurGameScreenState extends State<BlurGameScreen>
         _loading = false;
       });
     }
+  }
+
+  // Clés des options dans shared_preferences.
+  static const _progressiveKey = 'blur_progressive';
+  static const _showColorKey = 'blur_show_color';
+
+  Future<void> _saveOption(String key, bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(key, value);
+  }
+
+  // Pour chaque action : l'écran est mis à jour d'abord, la base ensuite.
+  // Une erreur d'écriture est juste affichée dans la console :
+  // la partie continue en mémoire.
+
+  Future<void> _guess(Character c) async {
+    final position = _guesses.length;
+    setState(() => _guesses.add(c));
+    try {
+      await _db.addGuess(_game, _day, position, c);
+      if (_won) await _finish(GameStatus.won);
+    } catch (e) {
+      debugPrint('Sauvegarde impossible : $e');
+    }
+  }
+
+  Future<void> _giveUp() async {
+    setState(() => _gaveUp = true);
+    try {
+      await _finish(GameStatus.gaveUp);
+    } catch (e) {
+      debugPrint('Sauvegarde impossible : $e');
+    }
+  }
+
+  /// Archive le résultat et recharge les statistiques.
+  Future<void> _finish(GameStatus status) async {
+    await _db.finishGame(_game, _day, status);
+    final stats = await _db.getStats(_game);
+    if (mounted) setState(() => _stats = stats);
   }
 
   @override
@@ -130,12 +191,18 @@ class _BlurGameScreenState extends State<BlurGameScreen>
               title: const Text('Image de plus en plus nette'),
               subtitle: const Text('Un peu moins de flou à chaque essai raté'),
               value: _progressive,
-              onChanged: (v) => setState(() => _progressive = v),
+              onChanged: (v) {
+                setState(() => _progressive = v);
+                _saveOption(_progressiveKey, v);
+              },
             ),
             SwitchListTile(
               title: const Text('Afficher les couleurs'),
               value: _showColor,
-              onChanged: (v) => setState(() => _showColor = v),
+              onChanged: (v) {
+                setState(() => _showColor = v);
+                _saveOption(_showColorKey, v);
+              },
             ),
             const SizedBox(height: 8),
             if (_revealed)
@@ -151,16 +218,17 @@ class _BlurGameScreenState extends State<BlurGameScreen>
                       ? Text('Trouvé en ${_guesses.length} essai(s)')
                       : null,
                 ),
-              )
-            else ...[
+              ),
+            if (_revealed && _stats != null) GameStatsCard(stats: _stats!),
+            if (!_revealed) ...[
               CharacterSearchField(
                 excludedIds: _guesses.map((g) => g.id).toSet(),
-                onSelected: (c) => setState(() => _guesses.add(c)),
+                onSelected: _guess,
               ),
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () => setState(() => _gaveUp = true),
+                  onPressed: _giveUp,
                   child: const Text('Abandonner'),
                 ),
               ),
