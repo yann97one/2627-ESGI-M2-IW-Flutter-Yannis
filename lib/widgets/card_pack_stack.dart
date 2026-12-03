@@ -91,7 +91,10 @@ class _CardPackStackState extends State<CardPackStack> {
                       open: open,
                       // La carte du milieu, au premier plan, est la carte
                       // mystère ; on la dessine donc en dernier.
-                      child: const _CardBack(),
+                      child: const CardBack(
+                        width: _cardWidth,
+                        height: _cardHeight,
+                      ),
                     ),
                   _fanned(
                     index: (n - 1) ~/ 2,
@@ -137,14 +140,18 @@ const _cardWidth = 72.0;
 const _cardHeight = 104.0;
 
 /// Dos de carte : motif « portail » vert sur fond d'espace.
-class _CardBack extends StatelessWidget {
-  const _CardBack();
+/// Sans taille donnée, il prend toute la place disponible.
+class CardBack extends StatelessWidget {
+  final double? width;
+  final double? height;
+
+  const CardBack({super.key, this.width, this.height});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: _cardWidth,
-      height: _cardHeight,
+      width: width,
+      height: height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: RickMortyColors.portalGreen, width: 2),
@@ -169,12 +176,17 @@ class _CardBack extends StatelessWidget {
               ),
             ),
           ),
-          Transform.rotate(
-            angle: math.pi / 8,
-            child: const Icon(
-              Icons.cyclone,
-              size: 40,
-              color: RickMortyColors.portalGreen,
+          // Le portail suit la taille de la carte.
+          FractionallySizedBox(
+            widthFactor: 0.55,
+            child: FittedBox(
+              child: Transform.rotate(
+                angle: math.pi / 8,
+                child: const Icon(
+                  Icons.cyclone,
+                  color: RickMortyColors.portalGreen,
+                ),
+              ),
             ),
           ),
         ],
