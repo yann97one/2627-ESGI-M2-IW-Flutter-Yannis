@@ -4,22 +4,32 @@ import 'package:provider/provider.dart';
 import 'package:sqflite/sqflite.dart' show databaseFactory;
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
+import 'providers/cards_provider.dart';
 import 'providers/favorites_provider.dart';
 import 'screens/home_screen.dart';
+import 'services/player_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_background.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Sur le web, SQLite tourne en WebAssembly (web/sqlite3.wasm)
   // et les données sont gardées dans le navigateur (IndexedDB).
   if (kIsWeb) databaseFactory = databaseFactoryFfiWeb;
 
+  // Joueur anonyme : UUID créé au premier lancement, gardé en local.
+  final playerId = await PlayerService.load();
+
   runApp(
-    ChangeNotifierProvider(
-      // load() lit les favoris en base ; l'app s'affiche sans attendre.
-      create: (_) => FavoritesProvider()..load(),
+    MultiProvider(
+      providers: [
+        // load() lit la base ; l'app s'affiche sans attendre.
+        ChangeNotifierProvider(create: (_) => FavoritesProvider()..load()),
+        ChangeNotifierProvider(
+          create: (_) => CardsProvider(playerId: playerId)..load(),
+        ),
+      ],
       child: const App(),
     ),
   );

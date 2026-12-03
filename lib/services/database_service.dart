@@ -1,9 +1,13 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:sqflite/sqflite.dart';
 
+import '../models/card_pack.dart';
 import '../models/character.dart';
+import '../models/collected_card.dart';
 import '../models/game_stats.dart';
+import '../models/rarity.dart';
 
 /// Accès à la base SQLite locale (un seul fichier : rick_morty.db).
 ///
@@ -16,7 +20,11 @@ class DatabaseService {
   /// Base temporaire en mémoire, vidée à la fermeture (pour les tests).
   DatabaseService.inMemory() : _path = inMemoryDatabasePath;
 
-  static const _version = 2;
+  /// Base dans un fichier choisi (pour tester la mise à jour du schéma).
+  @visibleForTesting
+  DatabaseService.at(String path) : _path = path;
+
+  static const _version = 3;
 
   final String _path;
   Future<Database>? _opening;
@@ -66,6 +74,7 @@ class DatabaseService {
     ''');
 
     await _createGames(db);
+    await _createCards(db);
   }
 
   /// Archive : une ligne par jeu et par jour, gardée pour les statistiques.
@@ -83,6 +92,47 @@ class DatabaseService {
     ''');
   }
 
+  /// Cartes à collectionner (v3). Chaque ligne porte le `player_id`
+  /// du joueur (UUID local, voir PlayerService).
+  Future<void> _createCards(Database db) async {
+    // Collection : une ligne par carte, `count` = nombre d'exemplaires.
+    await db.execute('''
+      CREATE TABLE cards (
+        player_id      TEXT    NOT NULL,
+        character_id   INTEGER NOT NULL,
+        data           TEXT    NOT NULL,
+        rarity         TEXT    NOT NULL,
+        count          INTEGER NOT NULL DEFAULT 1,
+        first_obtained INTEGER NOT NULL,
+        PRIMARY KEY (player_id, character_id)
+      )
+    ''');
+
+    // Historique de tous les tirages.
+    // source : 'daily' (carte du jour) ou le nom du pack acheté.
+    await db.execute('''
+      CREATE TABLE card_draws (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        player_id    TEXT    NOT NULL,
+        character_id INTEGER NOT NULL,
+        source       TEXT    NOT NULL,
+        day          TEXT    NOT NULL,
+        drawn_at     INTEGER NOT NULL
+      )
+    ''');
+
+    // Historique des achats (simulés pour l'instant).
+    await db.execute('''
+      CREATE TABLE purchases (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        player_id   TEXT    NOT NULL,
+        pack        TEXT    NOT NULL,
+        price_cents INTEGER NOT NULL,
+        bought_at   INTEGER NOT NULL
+      )
+    ''');
+  }
+
   /// Passage d'une ancienne version de la base à la nouvelle,
   /// sans perdre les favoris.
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -93,6 +143,10 @@ class DatabaseService {
       await db.execute('DROP TABLE IF EXISTS game_gave_up');
       await db.delete('game_guesses');
       await _createGames(db);
+    }
+    if (oldVersion < 3) {
+      // v2 -> v3 : ajout des cartes, rien n'est supprimé.
+      await _createCards(db);
     }
   }
 
@@ -240,6 +294,109 @@ class DatabaseService {
       averageAttempts: (r['average'] as num?)?.toDouble(),
       bestAttempts: r['best'] as int?,
     );
+  }
+
+  // ---------- Cartes ----------
+
+  /// Source d'un tirage gratuit (une fois par jour).
+  static const dailySource = 'daily';
+
+  /// Ajoute des cartes tirées à la collection du joueur.
+  /// Carte déjà possédée : on augmente seulement son nombre d'exemplaires.
+  Future<void> addCards(
+    String playerId,
+    List<Character> characters,
+    String source,
+    String day,
+  ) async {
+    final db = await _database;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      for (final c in characters) {
+        await txn.insert('card_draws', {
+          'player_id': playerId,
+          'character_id': c.id,
+          'source': source,
+          'day': day,
+          'drawn_at': now,
+        });
+        final updated = await txn.rawUpdate(
+          'UPDATE cards SET count = count + 1 '
+          'WHERE player_id = ? AND character_id = ?',
+          [playerId, c.id],
+        );
+        if (updated == 0) {
+          await txn.insert('cards', {
+            'player_id': playerId,
+            'character_id': c.id,
+            'data': jsonEncode(c.toJson()),
+            'rarity': Rarity.fromEpisodeCount(c.episodeCount).name,
+            'first_obtained': now,
+          });
+        }
+      }
+    });
+  }
+
+  /// La carte gratuite du jour a-t-elle déjà été tirée ?
+  Future<bool> hasDailyDraw(String playerId, String day) async {
+    final db = await _database;
+    final rows = await db.query(
+      'card_draws',
+      columns: ['id'],
+      where: 'player_id = ? AND source = ? AND day = ?',
+      whereArgs: [playerId, dailySource, day],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
+  }
+
+  Future<void> recordPurchase(String playerId, CardPack pack) async {
+    final db = await _database;
+    await db.insert('purchases', {
+      'player_id': playerId,
+      'pack': pack.name,
+      'price_cents': pack.priceCents,
+      'bought_at': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+
+  /// Nombre d'achats du joueur (pour les tests et un futur historique).
+  Future<int> countPurchases(String playerId) async {
+    final db = await _database;
+    final rows = await db.rawQuery(
+      'SELECT COUNT(*) AS n FROM purchases WHERE player_id = ?',
+      [playerId],
+    );
+    return rows.first['n'] as int;
+  }
+
+  /// Collection du joueur : de la plus rare à la plus commune, puis par nom.
+  Future<List<CollectedCard>> getCollection(String playerId) async {
+    final db = await _database;
+    final rows = await db.query(
+      'cards',
+      where: 'player_id = ?',
+      whereArgs: [playerId],
+    );
+    final cards = rows
+        .map(
+          (r) => CollectedCard(
+            character: _decode(r['data']),
+            rarity: Rarity.values.byName(r['rarity'] as String),
+            count: r['count'] as int,
+            firstObtained: DateTime.fromMillisecondsSinceEpoch(
+              r['first_obtained'] as int,
+            ),
+          ),
+        )
+        .toList();
+    cards.sort((a, b) {
+      final byRarity = b.rarity.index.compareTo(a.rarity.index);
+      if (byRarity != 0) return byRarity;
+      return a.character.name.compareTo(b.character.name);
+    });
+    return cards;
   }
 }
 
