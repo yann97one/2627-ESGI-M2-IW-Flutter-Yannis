@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:rick_and_morty_index/screens/games_screen.dart';
 
 import '../providers/favorites_provider.dart';
+import 'cards_screen.dart';
 import 'characters_screen.dart';
 import 'favorites_screen.dart';
 import 'locations_screen.dart';
@@ -22,6 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
     CharactersScreen(),
     LocationsScreen(),
     GamesScreen(),
+    CardsScreen(),
     FavoritesScreen(),
   ];
 
@@ -44,6 +46,11 @@ class _HomeScreenState extends State<HomeScreen> {
         icon: FaIcon(FontAwesomeIcons.gamepad),
         selectedIcon: FaIcon(FontAwesomeIcons.gamepad),
         label: 'Jeux',
+      ),
+      const NavigationDestination(
+        icon: FaIcon(FontAwesomeIcons.clone),
+        selectedIcon: FaIcon(FontAwesomeIcons.clone),
+        label: 'Cartes',
       ),
       NavigationDestination(
         icon: Badge(
