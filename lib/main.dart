@@ -7,6 +7,7 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'providers/favorites_provider.dart';
 import 'screens/home_screen.dart';
 import 'theme/app_theme.dart';
+import 'widgets/app_background.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,6 +34,9 @@ class App extends StatelessWidget {
       title: 'Rick and Morty',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      // Fond posé sous le Navigator : il est derrière tous les écrans,
+      // y compris ceux ouverts avec Navigator.push (détail d'un lieu...).
+      builder: (context, child) => AppBackground(child: child!),
       home: const HomeScreen(),
     );
   }

@@ -2,7 +2,6 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:rick_and_morty_index/screens/games_screen.dart';
-import 'package:rick_and_morty_index/widgets/app_background.dart';
 
 import '../providers/favorites_provider.dart';
 import 'characters_screen.dart';
@@ -64,26 +63,24 @@ class _HomeScreenState extends State<HomeScreen> {
         final body = IndexedStack(index: _index, children: _pages);
 
         if (isWide) {
-          return AppBackground(
-            child: Scaffold(
-              body: Row(
-                children: [
-                  NavigationRail(
-                    selectedIndex: _index,
-                    onDestinationSelected: (i) => setState(() => _index = i),
-                    labelType: NavigationRailLabelType.all,
-                    destinations: [
-                      for (final d in destinations)
-                        NavigationRailDestination(
-                          icon: d.icon,
-                          selectedIcon: d.selectedIcon,
-                          label: Text(d.label),
-                        ),
-                    ],
-                  ),
-                  Expanded(child: body),
-                ],
-              ),
+          return Scaffold(
+            body: Row(
+              children: [
+                NavigationRail(
+                  selectedIndex: _index,
+                  onDestinationSelected: (i) => setState(() => _index = i),
+                  labelType: NavigationRailLabelType.all,
+                  destinations: [
+                    for (final d in destinations)
+                      NavigationRailDestination(
+                        icon: d.icon,
+                        selectedIcon: d.selectedIcon,
+                        label: Text(d.label),
+                      ),
+                  ],
+                ),
+                Expanded(child: body),
+              ],
             ),
           );
         }
