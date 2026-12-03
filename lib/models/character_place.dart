@@ -11,6 +11,8 @@ class CharacterPlace {
     );
   }
 
+  Map<String, dynamic> toJson() => {'name': name, 'url': url};
+
   /// Id du lieu extrait de l'URL (null si "unknown", dont l'url est vide).
   int? get id => url.isEmpty ? null : int.tryParse(url.split('/').last);
 }
