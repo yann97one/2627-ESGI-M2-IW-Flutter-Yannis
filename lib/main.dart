@@ -1,14 +1,24 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart'; // même import que dans le reste du projet
 import 'package:provider/provider.dart';
+import 'package:sqflite/sqflite.dart' show databaseFactory;
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'providers/favorites_provider.dart';
 import 'screens/home_screen.dart';
 import 'theme/app_theme.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Sur le web, SQLite tourne en WebAssembly (web/sqlite3.wasm)
+  // et les données sont gardées dans le navigateur (IndexedDB).
+  if (kIsWeb) databaseFactory = databaseFactoryFfiWeb;
+
   runApp(
     ChangeNotifierProvider(
-      create: (_) => FavoritesProvider(),
+      // load() lit les favoris en base ; l'app s'affiche sans attendre.
+      create: (_) => FavoritesProvider()..load(),
       child: const App(),
     ),
   );
