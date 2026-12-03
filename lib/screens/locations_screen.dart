@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:rick_and_morty_index/widgets/location_avatar.dart';
+import 'package:rick_and_morty_index/widgets/portal_loader.dart';
 
 import '../models/location.dart';
 import '../services/rick_morty_service.dart';
@@ -66,7 +68,7 @@ class _LocationsScreenState extends State<LocationsScreen> {
   }
 
   Widget _buildBody() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const Center(child: PortalLoader());
 
     if (_error != null && _locations.isEmpty) {
       return Center(
@@ -89,7 +91,7 @@ class _LocationsScreenState extends State<LocationsScreen> {
             padding: const EdgeInsets.all(16),
             child: Center(
               child: _loadingMore
-                  ? const CircularProgressIndicator()
+                  ? const PortalLoader()
                   : OutlinedButton(
                       onPressed: _load,
                       child: const Text('Charger plus'),
@@ -100,7 +102,7 @@ class _LocationsScreenState extends State<LocationsScreen> {
 
         final l = _locations[i];
         return ListTile(
-          leading: const Icon(Icons.public),
+          leading: LocationAvatar(type: l.type),
           title: Text(l.name, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(
             '${l.type.isEmpty ? 'Type inconnu' : l.type} - ${l.dimension}',

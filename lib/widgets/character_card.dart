@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:rick_and_morty_index/theme/app_theme.dart';
+import 'package:rick_and_morty_index/widgets/portal_loader.dart';
 
 import '../models/character.dart';
 
@@ -8,6 +9,7 @@ class CharacterCard extends StatelessWidget {
   final bool isFavorite;
   final VoidCallback onTap;
   final VoidCallback onFavoriteToggle;
+  final String heroTag;
 
   const CharacterCard({
     super.key,
@@ -15,6 +17,7 @@ class CharacterCard extends StatelessWidget {
     required this.isFavorite,
     required this.onTap,
     required this.onFavoriteToggle,
+    required this.heroTag,
   });
 
   Color get _statusColor {
@@ -44,24 +47,36 @@ class CharacterCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.network(
-                    character.image,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, progress) =>
-                        progress == null
-                        ? child
-                        : const Center(child: CircularProgressIndicator()),
-                    errorBuilder: (context, error, stack) =>
-                        const Center(child: Icon(Icons.broken_image, size: 40)),
+                  Hero(
+                    tag: heroTag,
+                    child: Image.network(
+                      character.image,
+                      fit: BoxFit.cover,
+                      loadingBuilder: (context, child, progress) =>
+                          progress == null
+                          ? child
+                          : const Center(child: PortalLoader()),
+                      errorBuilder: (context, error, stack) => const Center(
+                        child: Icon(Icons.broken_image, size: 40),
+                      ),
+                    ),
                   ),
                   Positioned(
                     top: 4,
                     right: 4,
                     child: IconButton.filledTonal(
                       onPressed: onFavoriteToggle,
-                      icon: Icon(
-                        isFavorite ? Icons.favorite : Icons.favorite_border,
-                        color: isFavorite ? Colors.red : null,
+                      icon: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        transitionBuilder: (child, anim) =>
+                            ScaleTransition(scale: anim, child: child),
+                        child: Icon(
+                          isFavorite ? Icons.favorite : Icons.favorite_border,
+                          key: ValueKey(
+                            isFavorite,
+                          ), // la clé déclenche l'animation au changement
+                          color: isFavorite ? Colors.red : null,
+                        ),
                       ),
                     ),
                   ),

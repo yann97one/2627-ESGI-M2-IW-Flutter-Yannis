@@ -1,5 +1,8 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:rick_and_morty_index/screens/games_screen.dart';
+import 'package:rick_and_morty_index/widgets/app_background.dart';
 
 import '../providers/favorites_provider.dart';
 import 'characters_screen.dart';
@@ -19,6 +22,7 @@ class _HomeScreenState extends State<HomeScreen> {
   static const _pages = [
     CharactersScreen(),
     LocationsScreen(),
+    GamesScreen(),
     FavoritesScreen(),
   ];
 
@@ -28,22 +32,27 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final destinations = [
       const NavigationDestination(
-        icon: Icon(Icons.people_outline),
-        selectedIcon: Icon(Icons.people),
+        icon: FaIcon(FontAwesomeIcons.person),
+        selectedIcon: FaIcon(FontAwesomeIcons.person),
         label: 'Personnages',
       ),
       const NavigationDestination(
-        icon: Icon(Icons.public_outlined),
-        selectedIcon: Icon(Icons.public),
+        icon: FaIcon(FontAwesomeIcons.globe),
+        selectedIcon: FaIcon(FontAwesomeIcons.globe),
         label: 'Lieux',
+      ),
+      const NavigationDestination(
+        icon: FaIcon(FontAwesomeIcons.gamepad),
+        selectedIcon: FaIcon(FontAwesomeIcons.gamepad),
+        label: 'Jeux',
       ),
       NavigationDestination(
         icon: Badge(
           isLabelVisible: count > 0,
           label: Text('$count'),
-          child: const Icon(Icons.favorite_border),
+          child: const FaIcon(FontAwesomeIcons.heart),
         ),
-        selectedIcon: const Icon(Icons.favorite),
+        selectedIcon: const FaIcon(FontAwesomeIcons.heart),
         label: 'Favoris',
       ),
     ];
@@ -55,24 +64,26 @@ class _HomeScreenState extends State<HomeScreen> {
         final body = IndexedStack(index: _index, children: _pages);
 
         if (isWide) {
-          return Scaffold(
-            body: Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: _index,
-                  onDestinationSelected: (i) => setState(() => _index = i),
-                  labelType: NavigationRailLabelType.all,
-                  destinations: [
-                    for (final d in destinations)
-                      NavigationRailDestination(
-                        icon: d.icon,
-                        selectedIcon: d.selectedIcon,
-                        label: Text(d.label),
-                      ),
-                  ],
-                ),
-                Expanded(child: body),
-              ],
+          return AppBackground(
+            child: Scaffold(
+              body: Row(
+                children: [
+                  NavigationRail(
+                    selectedIndex: _index,
+                    onDestinationSelected: (i) => setState(() => _index = i),
+                    labelType: NavigationRailLabelType.all,
+                    destinations: [
+                      for (final d in destinations)
+                        NavigationRailDestination(
+                          icon: d.icon,
+                          selectedIcon: d.selectedIcon,
+                          label: Text(d.label),
+                        ),
+                    ],
+                  ),
+                  Expanded(child: body),
+                ],
+              ),
             ),
           );
         }

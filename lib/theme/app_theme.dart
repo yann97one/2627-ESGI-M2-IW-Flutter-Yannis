@@ -27,10 +27,11 @@ ThemeData buildTheme() {
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    scaffoldBackgroundColor: RickMortyColors.space,
+    scaffoldBackgroundColor: Colors.transparent,
     appBarTheme: const AppBarTheme(
-      backgroundColor: RickMortyColors.space,
+      backgroundColor: Colors.transparent,
       foregroundColor: RickMortyColors.portalGreen,
+      scrolledUnderElevation: 0,
     ),
     cardTheme: CardThemeData(
       color: RickMortyColors.surface,

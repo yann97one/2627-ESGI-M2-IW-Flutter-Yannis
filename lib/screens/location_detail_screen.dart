@@ -3,6 +3,8 @@
 import 'package:material_ui/material_ui.dart'; // même import que dans le reste du projet
 import 'package:provider/provider.dart';
 import 'package:rick_and_morty_index/services/rick_morty_service.dart';
+import 'package:rick_and_morty_index/widgets/location_avatar.dart';
+import 'package:rick_and_morty_index/widgets/portal_loader.dart';
 
 import '../models/character.dart';
 import '../models/location.dart';
@@ -66,7 +68,7 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
 
   Widget _buildBody(BuildContext context) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: PortalLoader());
     }
     if (_error != null) {
       return Center(
@@ -93,6 +95,7 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                LocationAvatar(type: location.type, size: 72),
                 Text(location.name, style: theme.textTheme.headlineMedium),
                 const SizedBox(height: 8),
                 Text(
@@ -128,13 +131,16 @@ class _LocationDetailScreenState extends State<LocationDetailScreen> {
               itemCount: _residents.length,
               itemBuilder: (context, i) {
                 final c = _residents[i];
+                final tag = 'residents-${c.id}';
                 return CharacterCard(
+                  heroTag: tag,
                   character: c,
                   isFavorite: favorites.isFavorite(c.id),
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => CharacterDetailScreen(character: c),
+                      builder: (_) =>
+                          CharacterDetailScreen(character: c, heroTag: tag),
                     ),
                   ),
                   onFavoriteToggle: () => favorites.toggle(c),
